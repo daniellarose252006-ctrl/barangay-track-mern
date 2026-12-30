@@ -1,3 +1,4 @@
+const { sendGmailAlert } = require("../utils/mailer");
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -83,7 +84,20 @@ router.post("/register", async (req, res) => {
       purok,
       phone: normalizedPhone,
     });
-
+    if (user.email) {
+      Promise.resolve(
+        sendGmailAlert({
+          to: user.email,
+          subject: "Welcome to Barangay Track",
+          text: `Hi ${user.fullName}, your account is ready. You will receive email alerts here for report updates.`,
+          html: `<p>Hi ${user.fullName || "Resident"},</p>
+             <p>Your <strong>Barangay Track</strong> account has been created.</p>
+             <p>You will receive real-time email alerts at this address whenever your reports or barangay advisories update.</p>`,
+        }),
+      ).catch((err) => {
+        console.error("Registration email alert failed:", err);
+      });
+    }
     res.status(201).json({ token: signToken(user), user: user.toJSON() });
   } catch (err) {
     console.error("Register error:", err);
